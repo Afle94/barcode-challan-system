@@ -10,12 +10,21 @@ class Product extends Model
     'batch_no',
     'quality_no',
     'mrp',
+    'buyer_no',
     'gross_qty',
     'w_flg_q',
     'r_flg_q',
+    'bale_no',
+    'mat_desc',
+    'used_meter',
     'meter',
     'rate',
-    'remarks'
+    'remarks',
+    'created_at'
 ];
 
+    public function getRemainingMeterAttribute()
+    {
+        return $this->meter - $this->used_meter;
+    }
 }

@@ -13,6 +13,11 @@ class Challan extends Model
         'agent'
     ];
 
+ protected $casts = [
+        'date' => 'date',
+    ];
+    
+
     public function items()
     {
         return $this->hasMany(ChallanItem::class);

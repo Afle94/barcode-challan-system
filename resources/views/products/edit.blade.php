@@ -13,11 +13,12 @@
         }
 
         body {
-            height: 100vh;
+            min-height: 100vh;
             background: url("{{ asset('images/barcode-bg.png') }}") no-repeat center center/cover;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;   /* 🔥 Center ki jagah flex-start */
+            padding: 40px 20px; 
         }
 
         .form-container {
@@ -114,6 +115,11 @@
         </div>
 
         <div class="form-group">
+            <label>Buyer No</label>
+            <input type="text" name="buyer_no" value="{{ $product->buyer_no }}">
+        </div>
+
+        <div class="form-group">
             <label>Gross Qty</label>
             <input type="text" name="gross_qty" value="{{ $product->gross_qty }}">
         </div>
@@ -139,6 +145,17 @@
             <label>Rate</label>
             <input type="text" name="rate" value="{{ $product->rate }}">
         </div>
+
+        <div class="form-group">
+            <label>Mat_desc</label>
+            <input type="text" name="mat_desc" value="{{ $product->mat_desc }}">
+        </div>
+
+        <div class="form-group">
+            <label>Bale_no</label>
+            <input type="text" name="bale_no" value="{{ $product->bale_no }}">
+        </div>
+
 
         <div class="form-group">
             <label>Remarks</label>

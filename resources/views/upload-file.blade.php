@@ -73,10 +73,16 @@
     </div>
 
     @if(session('success'))
-        <div class="success">
-            {{ session('success') }}
-        </div>
-    @endif
+<div style="background:#28a745;color:white;padding:10px;margin-bottom:10px;border-radius:6px;">
+    {{ session('success') }}
+</div>
+@endif
+
+@if(session('error'))
+<div style="background:#dc3545;color:white;padding:10px;margin-bottom:10px;border-radius:6px;">
+    {{ session('error') }}
+</div>
+@endif
 
     <form method="POST" action="{{ route('upload.file') }}" enctype="multipart/form-data">
         @csrf
@@ -91,6 +97,11 @@
     <div class="back">
         <a href="/dashboard" style="color:#4da6ff;">Back to Dashboard</a>
     </div>
+    @if(session('error'))
+<div style="background:#dc3545;padding:10px;margin-bottom:10px;border-radius:6px;">
+    {{ session('error') }}
+</div>
+@endif
 
 </div>
 

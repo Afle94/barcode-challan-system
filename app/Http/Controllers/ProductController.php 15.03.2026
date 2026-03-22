@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+use Maatwebsite\Excel\Facades\Excel;
+use App\Imports\ProductsImport;
+use App\Models\Product;
+
+use Maatwebsite\Excel\Excel as ExcelReader;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
+use Illuminate\Support\Facades\DB;
+
+class ProductController extends Controller
+{
+    public function showUpload()
+    {
+        return view('upload-file');
+    }
+
+    public function uploadFile(Request $request)
+{
+
+    set_time_limit(0);
+
+    $request->validate([
+        'file' => 'required|file|mimes:xls,xlsx,csv|max:20480'
+    ]);
+
+    try{
+
+        $import = new ProductsImport();
+
+        Excel::import($import, $request->file('file'));
+
+        return back()->with('success',
+            "Total Rows: {$import->total}, Uploaded: {$import->uploaded}, Skipped: {$import->skipped}"
+        );
+
+    }catch(\Exception $e){
+
+        // return back()->with('error','File format not supported or file is corrupted');
+        return back()->with('error', $e->getMessage());
+
+    }
+
+}
+
+
+
+public function index(Request $request)
+{
+    
+    $search = $request->search;
+    $batch  = $request->batch;
+    $date   = $request->date;
+    $query = Product::query(); 
+
+    if($request->search){
+         $query->where(function($q) use ($request){
+            $q->where('batch_no','like','%'.$request->search.'%')
+              ->orWhere('quality_no','like','%'.$request->search.'%')
+              ->orWhere('mrp','like','%'.$request->search.'%')
+              ->orWhere('gross_qty','like','%'.$request->search.'%')
+              ->orWhere('w_flg_q','like','%'.$request->search.'%')
+              ->orWhere('r_flg_q','like','%'.$request->search.'%')
+              ->orWhere('meter','like','%'.$request->search.'%')
+              ->orWhere('rate','like','%'.$request->search.'%');
+
+
+    
+    });
+    }
+
+    // Batch filter
+    if($batch){
+        $query->where('batch_no',$batch);
+    }
+
+    
+
+    // Date filter
+    if($date){
+        $query->whereDate('created_at',$date);
+    }
+
+     // Total Batch count
+    $totalBatch = Product::distinct('batch_no')->count('batch_no');
+
+    $products = $query->paginate(15)->withQueryString();
+
+    $dateBatchCount = 0;
+    if($date){
+        $dateBatchCount = Product::whereDate('created_at',$date)
+                    ->distinct('batch_no')
+                    ->count('batch_no');
+    }
+    // Batch dropdown
+    $batches = Product::select('batch_no')
+                ->distinct()
+                ->pluck('batch_no');
+    
+    return view('products.index', compact('products','totalBatch','batches','dateBatchCount'));
+}
+
+public function edit($id)
+{
+    $product = Product::findOrFail($id);
+    return view('products.edit', compact('product'));
+}
+
+public function update(Request $request, $id)
+{
+    $product = Product::findOrFail($id);
+
+    $product->update([
+        'batch_no'   => $request->batch_no,
+        'quality_no' => $request->quality_no,
+        'shade'      => $request->shade,
+        'mrp'        => $request->mrp,
+        'meter'      => $request->meter,
+        'flag'       => $request->flag,
+        'rate'       => $request->rate,
+        'remarks'    => $request->remarks,
+    ]);
+
+    return redirect()->route('products.index')
+        ->with('success', 'Product Updated Successfully');
+}
+
+public function destroy($id)
+{
+    Product::findOrFail($id)->delete();
+
+    return redirect()->route('products.index')
+        ->with('success', 'Product Deleted Successfully');
+}
+
+public function deleteAll(Request $request)
+{
+    $date = $request->date;
+
+    if($date){
+        Product::whereDate('created_at',$date)->delete();
+    }else{
+        Product::truncate();
+        // Auto increment reset
+        DB::statement('ALTER TABLE products AUTO_INCREMENT = 1');
+    }
+
+   
+
+    return redirect()->route('products.index')
+    ->with('success',"All entries deleted successfully");
+}
+
+}

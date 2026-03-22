@@ -3,60 +3,89 @@
 namespace App\Imports;
 
 use App\Models\Product;
-use Maatwebsite\Excel\Concerns\ToModel;
+use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithStartRow;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
 
-
-class ProductsImport implements ToModel, WithStartRow
+class ProductsImport implements ToCollection, WithStartRow, WithChunkReading
 {
-    // Skip first row (headings)
+
+    public $uploaded = 0;
+    public $skipped = 0;
+    public $total = 0;
+
     public function startRow(): int
     {
         return 3;
     }
 
-    public function model(array $row)
+    public function chunkSize(): int
     {
-        // Agar poori row empty hai to skip karo
-        if(empty(array_filter($row))) {
-            return null;
-        }
-
-        $matGrp   = $row[22] ?? '';
-        $material = $row[23] ?? '';
-        $qualityCombined = trim($matGrp . ',' . $material, ',');
-
-        return new Product([
-
-            // BATCH_NO (index 24)
-            'batch_no'   => $row[24] ?? null,
-
-            // MATERIAL (index 23)
-            'quality_no' => $qualityCombined,
-
-            // GRADATION (index 27)
-           
-
-            // RATE → MRP (index 36)
-            'mrp' => 0,
-
-            'gross_qty'  => is_numeric($row[30] ?? null) ? $row[30] : 0,
-
-
-             'w_flg_q'    => is_numeric($row[34] ?? null) ? $row[34] : 0,
-             'r_flg_q'    => is_numeric($row[35] ?? null) ? $row[35] : 0,
-
-            // NET_QTY → Meter (index 35)
-            'meter'      => is_numeric($row[36] ?? null) ? $row[36] : null,
-
-            // R_FLAG (index 33)
-            // 'flag'       => $row[33] ?? null,
-
-            // Rate again
-            'rate'       => 0,
-            'remarks'    => null,
-        ]);
+        return 1000; 
     }
 
-    
+    public function collection(Collection $rows)
+    {
+
+        $insertData = [];
+
+        $existingBatch = Product::pluck('batch_no')->toArray();
+
+        foreach ($rows as $row) {
+
+            if(empty(array_filter($row->toArray()))){
+                continue;
+            }
+
+            $this->total++;
+
+            $batchNo = $row[24] ?? null;
+
+            if(!$batchNo){
+                continue;
+            }
+
+            if(in_array($batchNo, $existingBatch)){
+                $this->skipped++;
+                continue;
+            }
+
+            $matGrp   = $row[22] ?? '';
+            $material = $row[23] ?? '';
+
+            $qualityCombined = trim($matGrp . '' . $material, ',');
+
+            $insertData[] = [
+
+                'batch_no'   => $batchNo,
+                'quality_no' => $qualityCombined,
+                'mat_desc'=> $row[51] ?? null,
+                'Bale_no' => $row[19] ?? null,
+                'mrp'        => 0,
+                'gross_qty'  => is_numeric($row[30] ?? null) ? $row[30] : 0,
+                'w_flg_q'    => is_numeric($row[34] ?? null) ? $row[34] : 0,
+                'r_flg_q'    => is_numeric($row[35] ?? null) ? $row[35] : 0,
+                'meter'      => is_numeric($row[36] ?? null) ? $row[36] : 0,
+                'buyer_no'=> $row[7] ?? null,
+                'rate'       => 0,
+                'remarks'    => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+
+            ];
+
+            $this->uploaded++;
+        }
+
+        if(count($insertData) > 0){
+            Product::insert($insertData);
+        }
+
+    }
+
+
+
+ 
+
 }

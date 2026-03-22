@@ -16,8 +16,22 @@ class ChallanItem extends Model
     'meter',
     'rate',
     'mrp',
+    'bale_no',
+    'mat_desc',
     'remarks'
 ];
+
+
+ protected $casts = [
+        'gross_qty' => 'decimal:2',
+        'w_flg_q'   => 'decimal:2',
+        'r_flg_q'   => 'decimal:2',
+        'meter'    => 'decimal:2',
+        'rate'     => 'decimal:2',
+        'mrp'      => 'decimal:2',
+    ];
+    
+
     public function challan()
 {
     return $this->belongsTo(Challan::class);
