@@ -38,12 +38,14 @@ public function store(Request $request)
 public function list(Request $request)
 {
     $search = $request->search;
+    $sortBy = in_array($request->sort_by, ['id', 'name', 'city', 'gst_no'], true) ? $request->sort_by : 'id';
+    $sortDir = $request->sort_dir === 'asc' ? 'asc' : 'desc';
     
     $parties = Party::when($search,function($query) use ($search){
         $query->where('name','like',"%$search%")
       ->orWhere('city','like',"%$search%")
       ->orWhere('gst_no','like',"%$search%");
-    })->paginate(10);
+    })->orderBy($sortBy, $sortDir)->paginate(10)->withQueryString();
     return view('Partylist',compact('parties'));
 }
 
@@ -105,6 +107,13 @@ public function import(Request $request)
     } catch (\Exception $e) {
         return back()->with('error', $e->getMessage());
     }
+}
+
+public function deleteSelected(Request $request)
+{
+    Party::whereIn('id', $request->ids)->delete();
+
+    return response()->json(['success' => true]);
 }
 
 }

@@ -11,7 +11,7 @@ use App\Models\Product;
 use Maatwebsite\Excel\Excel as ExcelReader;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Illuminate\Support\Facades\DB;
-
+use App\Exports\ProductsExport;
 class ProductController extends Controller
 {
     public function showUpload()
@@ -20,7 +20,18 @@ class ProductController extends Controller
     }
 
     public function create(){
-        return view('products.createproduct');
+        $qualities = Product::select('quality_no')
+                    ->distinct()
+                    ->pluck('quality_no');
+
+        $batches = Product::select('batch_no')
+                    ->distinct()
+                    ->pluck('batch_no');
+
+        $materials = Product::select('mat_desc')
+                    ->distinct()
+                    ->pluck('mat_desc');
+        return view('products.createproduct',compact('qualities','materials','batches'));
 }
 
     public function store(Request $request){
@@ -38,6 +49,8 @@ class ProductController extends Controller
             'buyer_no'   => $request->buyer_no ?? '',
             'gross_qty'  => $request->gross_qty,
             'meter'      => $request->meter,
+            'invoice_no' =>$request->invoice_no,
+            'invoice_date' =>$request->invoice_date,
             'used_meter' => 0, // default
             'w_flg_q'    => $request->w_flg_q ?? 0,
             'r_flg_q'    => $request->r_flg_q ?? 0,
@@ -62,9 +75,20 @@ class ProductController extends Controller
 
     try{
 
-        $import = new ProductsImport();
+// Detect used_meter column from Excel headers (row 2)
+        $tempPath = $request->file('file')->store('temp');
+        $sheets = Excel::toArray([], $tempPath);
+        $headers = $sheets[0][1] ?? []; // First sheet, row index 1 (row 2)
+        $usedMeterColIndex = null;
+        foreach ($headers as $colIndex => $header) {
+            if (strtolower(trim((string)$header)) === 'used_meter') {
+                $usedMeterColIndex = $colIndex;
+                break;
+            }
+        }
+        $import = new ProductsImport($usedMeterColIndex);
 
-        Excel::import($import, $request->file('file')->store('temp'));
+        Excel::import($import, $tempPath);
 
         return back()->with('success',
             "Total Rows: {$import->total}, Uploaded: {$import->uploaded}, Skipped: {$import->skipped}"
@@ -87,6 +111,8 @@ public function index(Request $request)
     $search = $request->search;
     $batch  = $request->batch;
     $date   = $request->date;
+    $sortBy = in_array($request->sort_by, ['id', 'batch_no', 'quality_no', 'invoice_date', 'created_at', 'meter', 'used_meter', 'rate'], true) ? $request->sort_by : 'id';
+    $sortDir = $request->sort_dir === 'asc' ? 'asc' : 'desc';
     $query = Product::query(); 
 
     if($request->search){
@@ -98,6 +124,8 @@ public function index(Request $request)
               ->orWhere('w_flg_q','like','%'.$request->search.'%')
               ->orWhere('r_flg_q','like','%'.$request->search.'%')
               ->orWhere('meter','like','%'.$request->search.'%')
+              ->orWhere('invoice_no','like','%'.$request->search.'%')
+              ->orWhere('invoice_date','like','%'.$request->search.'%')
               ->orWhere('Buyer_no','like','%'.$request->search.'%')
               ->orWhere('bale_no','like','%'.$request->search.'%')
               ->orWhere('mat_desc','like','%'.$request->search.'%')
@@ -124,7 +152,7 @@ public function index(Request $request)
      // Total Batch count
     $totalBatch = Product::distinct('batch_no')->count('batch_no');
 
-    $products = $query->paginate(15)->withQueryString();
+    $products = $query->orderBy($sortBy, $sortDir)->paginate(15)->withQueryString();
 
     $dateBatchCount = 0;
     if($date){
@@ -156,6 +184,8 @@ public function update(Request $request, $id)
         'shade'      => $request->shade,
         'mrp'        => $request->mrp,
         'meter'      => $request->meter,
+        'invoice_no' => $request->invoice_no,
+        'invoice_date' =>$request->invoice_date,
         'flag'       => $request->flag,
         'rate'       => $request->rate,
         'mat_desc'   => $request->mat_desc,
@@ -192,6 +222,20 @@ public function deleteAll(Request $request)
 
     return redirect()->route('products.index')
     ->with('success',"All entries deleted successfully");
+}
+
+public function deleteSelected(Request $request)
+{
+    $ids = explode(',', $request->ids);
+
+    \App\Models\Product::whereIn('id', $ids)->delete();
+
+    return redirect()->back()->with('success', 'Selected items deleted successfully!');
+}
+
+public function export(Request $request)
+{
+    return Excel::download(new ProductsExport($request->theme, $request->all()), 'products.xlsx');
 }
 
 }

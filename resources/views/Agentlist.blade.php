@@ -1,253 +1,697 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Agent List</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent List - Barcode Scanner</title>
+    <link rel="icon" href="/favicon.ico">
 
-<style>
+    <style>
+        * { box-sizing: border-box; }
 
-body{
-background:#111;
-color:white;
-font-family:Arial;
-padding:20px;
-margin:0;
-}
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            color: #101828;
+            background:
+                linear-gradient(180deg, rgba(238, 245, 243, 0.96), #eef5f3 360px),
+                url("{{ asset('images/barcode-bg.png') }}") center top / cover no-repeat fixed;
+        }
 
-/* TOP BAR */
-.top-bar{
-display:flex;
-justify-content:space-between;
-align-items:center;
-flex-wrap:wrap;
-margin-bottom:20px;
-gap:10px;
-}
+        button,
+        input,
+        select {
+            font: inherit;
+        }
 
-h2{
-margin:0;
-}
+        .agent-page {
+            width: min(100%, 1080px);
+            height: calc(100vh - 64px);
+            margin: 0 auto;
+            padding: 18px 14px 34px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
 
-/* SEARCH */
-.search input{
-padding:8px;
-background:#222;
-border:none;
-color:white;
-border-radius:5px;
-}
+        .page-hero,
+        .toolbar,
+        .table-card,
+        .mobile-card,
+        .pagination-card {
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            background: #ffffff;
+            box-shadow: 0 12px 34px rgba(16, 24, 40, 0.09);
+        }
 
-.search button{
-padding:8px 12px;
-background:#1e90ff;
-border:none;
-color:white;
-border-radius:5px;
-cursor:pointer;
-}
+        .page-hero {
+            flex: 0 0 auto;
+            margin-bottom: 12px;
+            padding: 18px;
+            background:
+                linear-gradient(135deg, rgba(15, 118, 110, 0.12), rgba(37, 99, 235, 0.1)),
+                #ffffff;
+            box-shadow: 0 18px 45px rgba(16, 24, 40, 0.12);
+        }
 
-/* TABLE */
-.table-wrapper{
-overflow-x:auto;
-}
+        .eyebrow {
+            margin: 0 0 9px;
+            color: #0f766e;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
 
-table{
-width:100%;
-border-collapse:collapse;
-min-width:500px;
-}
+        h1 {
+            margin: 0;
+            font-size: clamp(26px, 8vw, 38px);
+            line-height: 1.05;
+            letter-spacing: 0;
+        }
 
-th,td{
-border:1px solid #444;
-padding:10px;
-text-align:center;
-}
+        .page-hero p {
+            margin: 10px 0 0;
+            color: #667085;
+            font-size: 14px;
+            line-height: 1.55;
+        }
 
-th{
-background:#222;
-}
+        .toolbar {
+            flex: 0 0 auto;
+            margin-bottom: 12px;
+            padding: 14px;
+            display: grid;
+            gap: 10px;
+        }
 
-tr:nth-child(even){
-background:#1a1a1a;
-}
+        .toolbar form {
+            display: grid;
+            gap: 9px;
+        }
 
-/* BUTTONS */
-.edit{
-background:#007bff;
-color:white;
-padding:6px 10px;
-border-radius:4px;
-text-decoration:none;
-margin-right:5px;
-}
+        .toolbar label {
+            display: block;
+            margin-bottom: 6px;
+            color: #344054;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
 
-.delete{
-background:red;
-color:white;
-padding:6px 10px;
-border:none;
-border-radius:4px;
-cursor:pointer;
-}
+        .toolbar input,
+        .toolbar select {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            color: #101828;
+            background: #ffffff;
+            outline: none;
+        }
 
-/* PAGINATION */
-.pagination-wrapper{
-display:flex;
-justify-content:center;
-margin:30px 0;
-}
+        .toolbar input:focus,
+        .toolbar select:focus {
+            border-color: #0f766e;
+            box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+        }
 
-.custom-pagination{
-display:flex;
-gap:8px;
-padding:0;
-flex-wrap:wrap;
-}
+        .btn {
+            min-height: 44px;
+            padding: 0 13px;
+            border: 0;
+            border-radius: 8px;
+            display: inline-grid;
+            place-items: center;
+            color: #ffffff;
+            background: linear-gradient(135deg, #0f766e, #2563eb);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 900;
+            text-decoration: none;
+            white-space: nowrap;
+        }
 
-.custom-pagination li{
-list-style:none;
-}
+        .btn.secondary {
+            color: #344054;
+            background: #ffffff;
+            border: 1px solid #d0d5dd;
+        }
 
-.custom-pagination li a{
-padding:8px 14px;
-background:#222;
-color:white;
-border:1px solid #444;
-border-radius:6px;
-text-decoration:none;
-font-size:14px;
-}
+        .btn.danger {
+            background: #dc2626;
+        }
 
-.custom-pagination li.active a{
-background:#1e90ff;
-border-color:#1e90ff;
-}
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
 
-.custom-pagination li a:hover{
-background:#333;
-}
+        .delete-selected {
+            display: none;
+        }
 
-/* BACK BUTTON */
-.back{
-text-align:center;
-margin-top:10px;
-}
+        .notice {
+            flex: 0 0 auto;
+            margin: 0 0 12px;
+            padding: 11px 13px;
+            border-radius: 8px;
+            color: #027a48;
+            background: #ecfdf3;
+            border: 1px solid #abefc6;
+            font-size: 14px;
+        }
 
-.back-btn{
-display:inline-block;
-padding:10px 15px;
-background:#1e90ff;
-color:white;
-border-radius:6px;
-text-decoration:none;
-}
+        .table-card {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+        }
 
-.back-btn:hover{
-background:#0072ff;
-}
+        .table-scroll {
+            height: 100%;
+            overflow: auto;
+        }
 
-/* MOBILE */
-@media(max-width:768px){
+        table {
+            width: 100%;
+            min-width: 680px;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+        }
 
-th,td{
-font-size:12px;
-padding:6px;
-}
+        th,
+        td {
+            padding: 11px 10px;
+            border-bottom: 1px solid #eaecf0;
+            text-align: left;
+            vertical-align: middle;
+        }
 
-}
+        th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            color: #344054;
+            background: #f7faf9;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
 
-</style>
+        tbody tr:hover td {
+            background: rgba(15, 118, 110, 0.05);
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 7px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .mini-btn {
+            min-height: 34px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 8px;
+            display: inline-grid;
+            place-items: center;
+            color: #ffffff;
+            background: #2563eb;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 900;
+            text-decoration: none;
+        }
+
+        .mini-btn.danger {
+            background: #dc2626;
+        }
+
+        .mobile-list {
+            display: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            gap: 10px;
+            padding-right: 2px;
+        }
+
+        .mobile-card {
+            padding: 13px;
+        }
+
+        .mobile-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .mobile-title strong {
+            display: block;
+            font-size: 16px;
+            line-height: 1.2;
+        }
+
+        .mobile-title span {
+            display: block;
+            margin-top: 3px;
+            color: #667085;
+            font-size: 12px;
+        }
+
+        .mobile-data {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .data-item {
+            padding: 9px;
+            border: 1px solid #eaecf0;
+            border-radius: 8px;
+            background: #f7faf9;
+        }
+
+        .data-item span {
+            display: block;
+            color: #667085;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .data-item strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .mobile-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .empty-state {
+            padding: 28px 16px;
+            text-align: center;
+            color: #667085;
+        }
+
+        .pagination-card {
+            flex: 0 0 auto;
+            margin-top: 12px;
+            padding: 12px;
+        }
+
+        .custom-pagination {
+            display: flex;
+            gap: 8px;
+            padding: 0;
+            margin: 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .custom-pagination li {
+            list-style: none;
+        }
+
+        .custom-pagination li a {
+            min-width: 38px;
+            height: 38px;
+            padding: 0 10px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            color: #344054;
+            background: #ffffff;
+            text-decoration: none;
+            font-weight: 900;
+        }
+
+        .custom-pagination li.active a {
+            color: #ffffff;
+            background: #0f766e;
+            border-color: #0f766e;
+        }
+
+        .custom-pagination li.disabled span {
+            min-width: 38px;
+            height: 38px;
+            padding: 0 10px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            color: #98a2b3;
+            background: #f7faf9;
+            font-weight: 900;
+        }
+
+        .pagination-summary {
+            margin: 10px 0 0;
+            color: #667085;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .confirm-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1200;
+            display: none;
+            align-items: flex-end;
+            padding: 16px;
+            background: rgba(15, 23, 42, 0.58);
+        }
+
+        .confirm-modal.is-open {
+            display: flex;
+        }
+
+        .confirm-box {
+            width: min(100%, 430px);
+            margin: 0 auto;
+            padding: 18px;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            background: #ffffff;
+            box-shadow: 0 26px 70px rgba(15, 23, 42, 0.28);
+        }
+
+        .confirm-box h2 {
+            margin: 0 0 7px;
+            font-size: 21px;
+            line-height: 1.2;
+        }
+
+        .confirm-box p {
+            margin: 0;
+            color: #667085;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .confirm-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        @media (min-width: 760px) {
+            .agent-page {
+                padding: 24px;
+            }
+
+            .toolbar {
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: end;
+            }
+
+            .toolbar form {
+                grid-template-columns: minmax(240px, 1fr) auto;
+                align-items: end;
+            }
+
+            .action-row {
+                grid-template-columns: repeat(2, auto);
+            }
+
+            .confirm-modal {
+                align-items: center;
+            }
+        }
+
+        @media (max-width: 899px) {
+            .table-card {
+                display: none;
+            }
+
+            .mobile-list {
+                display: grid;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .action-row,
+            .mobile-data,
+            .mobile-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
+    @section('page-title', 'Agent List')
+    @section('page-subtitle', 'Manage agent master')
+    @include('partials.app-menu')
 
-<div class="top-bar">
+    <main class="agent-page">
+        <section class="page-hero">
+            <p class="eyebrow">Agent master</p>
+            <h1>Agent list.</h1>
+            <p>Search, edit, or delete agent records used during challan creation.</p>
+        </section>
 
-<h2>Agent List</h2>
+        <section class="toolbar" aria-label="Agent list actions">
+            <form method="GET" action="{{ route('agents.list') }}">
+                <div>
+                    <label for="search">Search Agent</label>
+                    <input id="search" type="text" name="search" placeholder="Name or city" value="{{ request('search') }}">
+                </div>
+                <div>
+                    <label for="sort_by">Sort By</label>
+                    <select id="sort_by" name="sort_by">
+                        <option value="id" {{ request('sort_by', 'id') == 'id' ? 'selected' : '' }}>ID</option>
+                        <option value="name" {{ request('sort_by') == 'name' ? 'selected' : '' }}>Agent Name</option>
+                        <option value="city" {{ request('sort_by') == 'city' ? 'selected' : '' }}>City</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="sort_dir">Order</label>
+                    <select id="sort_dir" name="sort_dir">
+                        <option value="desc" {{ request('sort_dir', 'desc') == 'desc' ? 'selected' : '' }}>Descending</option>
+                        <option value="asc" {{ request('sort_dir') == 'asc' ? 'selected' : '' }}>Ascending</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn secondary">Search</button>
+            </form>
 
-<div class="search">
-<form method="GET" action="{{ route('agents.list') }}">
-<input type="text" name="search" placeholder="Search Agent" value="{{ request('search') }}">
-<button type="submit">Search</button>
-</form>
-</div>
+            <div class="action-row">
+                <a href="{{ route('agents.create') }}" class="btn">Add Agent</a>
+                <a href="{{ route('agents.list') }}" class="btn secondary">Reset</a>
+                <button id="deleteSelectedBtn" type="button" class="btn danger delete-selected">Delete Selected</button>
+            </div>
+        </section>
 
-</div>
+        @if(session('success'))
+            <div class="notice">{{ session('success') }}</div>
+        @endif
 
-@if(session('success'))
-<p style="color:lightgreen;text-align:center;">
-{{ session('success') }}
-</p>
-@endif
+        <section class="table-card" aria-label="Agent table">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="selectAll"></th>
+                            <th>ID</th>
+                            <th>Agent Name</th>
+                            <th>City</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($agents as $agent)
+                            <tr>
+                                <td><input type="checkbox" class="rowCheckbox" value="{{ $agent->id }}"></td>
+                                <td>{{ $agent->id }}</td>
+                                <td>{{ $agent->name }}</td>
+                                <td>{{ $agent->city ?: '-' }}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <a href="{{ route('agents.edit', $agent->id) }}" class="mini-btn">Edit</a>
+                                        <form action="{{ route('agents.delete', $agent->id) }}" method="POST" class="js-delete-form" data-confirm-message="Delete agent {{ $agent->name }}?">
+                                            @csrf
+                                            <button type="submit" class="mini-btn danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5"><div class="empty-state">No agents found.</div></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-<div class="table-wrapper">
+        <section class="mobile-list" aria-label="Agent cards">
+            @forelse($agents as $agent)
+                <article class="mobile-card">
+                    <div class="mobile-card-head">
+                        <div class="mobile-title">
+                            <strong>{{ $agent->name }}</strong>
+                            <span>ID {{ $agent->id }}</span>
+                        </div>
+                        <input type="checkbox" class="rowCheckbox mobileCheckbox" value="{{ $agent->id }}" aria-label="Select agent {{ $agent->id }}">
+                    </div>
 
-<table>
+                    <div class="mobile-data">
+                        <div class="data-item"><span>City</span><strong>{{ $agent->city ?: '-' }}</strong></div>
+                    </div>
 
-<tr>
-<th>ID</th>
-<th>Agent Name</th>
-<th>City</th>
-<th>Actions</th>
-</tr>
+                    <div class="mobile-actions">
+                        <a href="{{ route('agents.edit', $agent->id) }}" class="mini-btn">Edit</a>
+                        <form action="{{ route('agents.delete', $agent->id) }}" method="POST" class="js-delete-form" data-confirm-message="Delete agent {{ $agent->name }}?">
+                            @csrf
+                            <button type="submit" class="mini-btn danger" style="width:100%;">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            @empty
+                <div class="mobile-card empty-state">No agents found.</div>
+            @endforelse
+        </section>
 
-@foreach($agents as $agent)
+        <section class="pagination-card" aria-label="Pagination">
+            <ul class="custom-pagination">
+                @if ($agents->currentPage() > 1)
+                    <li><a href="{{ $agents->url(1) }}">First</a></li>
+                    <li><a href="{{ $agents->previousPageUrl() }}">Prev</a></li>
+                @else
+                    <li class="disabled"><span>First</span></li>
+                    <li class="disabled"><span>Prev</span></li>
+                @endif
 
-<tr>
-<td>{{ $agent->id }}</td>
-<td>{{ $agent->name }}</td>
-<td>{{ $agent->city }}</td>
+                @for ($i = max(1, $agents->currentPage() - 2); $i <= min($agents->lastPage(), $agents->currentPage() + 2); $i++)
+                    <li class="{{ ($agents->currentPage() == $i) ? 'active' : '' }}"><a href="{{ $agents->url($i) }}">{{ $i }}</a></li>
+                @endfor
 
-<td>
-<a href="{{ route('agents.edit',$agent->id) }}" class="edit">Edit</a>
+                @if ($agents->currentPage() < $agents->lastPage())
+                    <li><a href="{{ $agents->nextPageUrl() }}">Next</a></li>
+                    <li><a href="{{ $agents->url($agents->lastPage()) }}">Last</a></li>
+                @else
+                    <li class="disabled"><span>Next</span></li>
+                    <li class="disabled"><span>Last</span></li>
+                @endif
+            </ul>
+            <p class="pagination-summary">Page {{ $agents->currentPage() }} of {{ $agents->lastPage() }} · Showing {{ $agents->firstItem() ?? 0 }}-{{ $agents->lastItem() ?? 0 }} of {{ $agents->total() }}</p>
+        </section>
+    </main>
 
-<form action="{{ route('agents.delete',$agent->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this agent?')">
-@csrf
-<button type="submit" class="delete">Delete</button>
-</form>
-</td>
+    <div id="confirmModal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="confirm-box">
+            <h2 id="confirmTitle">Confirm Delete</h2>
+            <p id="confirmMessage">Are you sure you want to delete this agent?</p>
+            <div class="confirm-actions">
+                <button type="button" class="btn secondary" id="cancelConfirmBtn">Cancel</button>
+                <button type="button" class="btn danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
 
-</tr>
+    <script>
+        const selectAll = document.getElementById('selectAll');
+        const checkboxes = document.querySelectorAll('.rowCheckbox');
+        const deleteBtn = document.getElementById('deleteSelectedBtn');
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmMessage = document.getElementById('confirmMessage');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        const cancelConfirmBtn = document.getElementById('cancelConfirmBtn');
+        let pendingDeleteAction = null;
 
-@endforeach
+        function toggle() {
+            const checked = Array.from(checkboxes).filter((checkbox) => checkbox.checked).length;
+            deleteBtn.style.display = checked ? 'inline-grid' : 'none';
+            deleteBtn.textContent = `Delete Selected (${checked})`;
+        }
 
-</table>
+        function openConfirm(message, onConfirm) {
+            confirmMessage.textContent = message;
+            pendingDeleteAction = onConfirm;
+            confirmModal.classList.add('is-open');
+        }
 
-</div>
+        function closeConfirm() {
+            confirmModal.classList.remove('is-open');
+            pendingDeleteAction = null;
+        }
 
-<!-- CUSTOM PAGINATION -->
-@if ($agents->lastPage() > 1)
+        selectAll?.addEventListener('change', function() {
+            checkboxes.forEach((checkbox) => {
+                checkbox.checked = this.checked;
+            });
+            toggle();
+        });
 
-<div class="pagination-wrapper">
-<ul class="custom-pagination">
+        checkboxes.forEach((checkbox) => checkbox.addEventListener('change', toggle));
 
-@if ($agents->currentPage() > 1)
-<li><a href="{{ $agents->url(1) }}">First</a></li>
-<li><a href="{{ $agents->previousPageUrl() }}">«</a></li>
-@endif
+        deleteBtn.addEventListener('click', function() {
+            const selected = Array.from(checkboxes)
+                .filter((checkbox) => checkbox.checked)
+                .map((checkbox) => checkbox.value);
 
-@for ($i = max(1, $agents->currentPage() - 2); 
-     $i <= min($agents->lastPage(), $agents->currentPage() + 2); 
-     $i++)
-<li class="{{ ($agents->currentPage() == $i) ? 'active' : '' }}">
-<a href="{{ $agents->url($i) }}">{{ $i }}</a>
-</li>
-@endfor
+            if (!selected.length) return;
 
-@if ($agents->currentPage() < $agents->lastPage())
-<li><a href="{{ $agents->nextPageUrl() }}">»</a></li>
-<li><a href="{{ $agents->url($agents->lastPage()) }}">Last</a></li>
-@endif
+            openConfirm(`Delete ${selected.length} selected agent record(s)?`, function() {
+                fetch("{{ route('agents.deleteSelected') }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                    },
+                    body: JSON.stringify({ ids: selected })
+                })
+                .then((res) => res.json())
+                .then(() => location.reload());
+            });
+        });
 
-</ul>
-</div>
+        document.querySelectorAll('.js-delete-form').forEach((form) => {
+            form.addEventListener('submit', function(event) {
+                event.preventDefault();
+                openConfirm(form.dataset.confirmMessage || 'Delete this agent?', function() {
+                    form.submit();
+                });
+            });
+        });
 
-@endif
+        cancelConfirmBtn.addEventListener('click', closeConfirm);
 
-<!-- BACK BUTTON -->
-<div class="back">
-<a href="/dashboard" class="back-btn">⬅ Back to Dashboard</a>
-</div>
+        confirmDeleteBtn.addEventListener('click', function() {
+            if (pendingDeleteAction) {
+                pendingDeleteAction();
+            }
+            closeConfirm();
+        });
 
+        confirmModal.addEventListener('click', function(event) {
+            if (event.target === confirmModal) {
+                closeConfirm();
+            }
+        });
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeConfirm();
+            }
+        });
+    </script>
 </body>
 </html>

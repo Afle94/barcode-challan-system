@@ -10,6 +10,12 @@ use Maatwebsite\Excel\Concerns\WithChunkReading;
 
 class ProductsImport implements ToCollection, WithStartRow, WithChunkReading
 {
+    public $usedMeterColIndex = null;
+
+    public function __construct($usedMeterColIndex = null)
+    {
+        $this->usedMeterColIndex = $usedMeterColIndex;
+    }
 
     public $uploaded = 0;
     public $skipped = 0;
@@ -67,7 +73,10 @@ class ProductsImport implements ToCollection, WithStartRow, WithChunkReading
                 'w_flg_q'    => is_numeric($row[34] ?? null) ? $row[34] : 0,
                 'r_flg_q'    => is_numeric($row[35] ?? null) ? $row[35] : 0,
                 'meter'      => is_numeric($row[36] ?? null) ? $row[36] : 0,
+                'used_meter' => is_numeric($row[$this->usedMeterColIndex] ?? null) ? $row[$this->usedMeterColIndex] : 0,
                 'buyer_no'=> $row[7] ?? null,
+                'invoice_no'=>$row[10]?? null,
+                'invoice_date'=>$row[11] ?? null,
                 'rate'       => 0,
                 'remarks'    => null,
                 'created_at' => now(),

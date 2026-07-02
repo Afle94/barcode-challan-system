@@ -14,6 +14,10 @@ use App\Models\Party;
 
 use App\Models\Agent;
 
+use Maatwebsite\Excel\Facades\Excel;
+
+use App\Exports\ChallanMontlyReports;
+
 
 class ChallanController extends Controller
 {
@@ -55,7 +59,7 @@ class ChallanController extends Controller
         'meter'      => $remaining,
         'rate'       => $product->rate,
         'mat_desc'  =>$product->mat_desc,
-        'Bail_no'  =>$product->bale_no,
+        'bale_no'  =>$product->bale_no,
         'mrp'        => $product->mrp,
     ]);
 
@@ -101,6 +105,9 @@ class ChallanController extends Controller
             'gst_no'     => $party->gst_no,
             'agent'      => $request->agent,
         ]);
+
+       
+    
         
         foreach ($request->items as $item){
             $product = Product::where('batch_no', $item['batch_no'])->first();
@@ -120,6 +127,7 @@ class ChallanController extends Controller
             'w_flg_q'    => $item['w_flg_q'] ?? 0,
             'r_flg_q'    => $item['r_flg_q'] ?? 0,
             'meter'      => $item['meter'] ?? 0,
+            'remaining_meter'      => $item['remaining_meter'] ?? 0,
             'rate'       => $item['rate'] ?? 0,
             'mrp'        =>$item['mrp'] ?? 0,
             'bale_no'   => $item['bale_no'] ?? '',
@@ -130,10 +138,41 @@ class ChallanController extends Controller
         return redirect()->back()->with('success','Challan Created');
     }
 
-    public function index(){
+    public function index(Request $request){
+        $search = $request->search;
+        $sortBy = in_array($request->sort_by, ['id', 'challan_no', 'date', 'party', 'agent'], true) ? $request->sort_by : 'id';
+        $sortDir = $request->sort_dir === 'asc' ? 'asc' : 'desc';
+
         $challans = Challan::with('items')
-                ->latest()
-                ->paginate(10);   // 
+                ->when($search, function($query) use ($search) {
+                    $query->where(function($searchQuery) use ($search) {
+                        $searchQuery->where('challan_no', 'like', "%$search%")
+                            ->orWhere('date', 'like', "%$search%")
+                            ->orWhere('party', 'like', "%$search%")
+                            ->orWhere('agent', 'like', "%$search%")
+                            ->orWhereHas('items', function($itemQuery) use ($search) {
+                                $itemQuery->where('batch_no', 'like', "%$search%")
+                                    ->orWhere('quality_no', 'like', "%$search%")
+                                    ->orWhere('bale_no', 'like', "%$search%")
+                                    ->orWhere('mat_desc', 'like', "%$search%");
+                            });
+                    });
+                })
+                ->when($request->party, function($query) use ($request) {
+                    $query->where('party', $request->party);
+                })
+                ->when($request->agent, function($query) use ($request) {
+                    $query->where('agent', $request->agent);
+                })
+                ->when($request->from_date, function($query) use ($request) {
+                    $query->whereDate('date', '>=', $request->from_date);
+                })
+                ->when($request->to_date, function($query) use ($request) {
+                    $query->whereDate('date', '<=', $request->to_date);
+                })
+                ->orderBy($sortBy, $sortDir)
+                ->paginate(10)
+                ->withQueryString();   // 
         return view('challan-list', compact('challans'));
     }
 
@@ -200,6 +239,7 @@ class ChallanController extends Controller
                 'w_flg_q'    => $item['w_flg_q'],
                 'r_flg_q'    => $item['r_flg_q'],
                 'meter'      => $item['meter'],
+                // 'remaining_meter' => $item['remaining_meter'],
                 'rate'       => $item['rate'],
                 'mrp'        => $item['mrp']
             ]);
@@ -211,10 +251,36 @@ class ChallanController extends Controller
     return redirect()->route('challans')
         ->with('success','Challan Updated Successfully');
 }
-    public function challan_list(){
+    public function challan_list(Request $request){
+        $search = $request->search;
+        $sortBy = in_array($request->sort_by, ['id', 'challan_no', 'date', 'party', 'agent', 'gst_no'], true) ? $request->sort_by : 'id';
+        $sortDir = $request->sort_dir === 'asc' ? 'asc' : 'desc';
+
         $challan = Challan::with('items')
-                ->orderBy('id','desc')
-                ->paginate(10);
+                ->when($search, function($query) use ($search) {
+                    $query->where(function($searchQuery) use ($search) {
+                        $searchQuery->where('challan_no', 'like', "%$search%")
+                            ->orWhere('date', 'like', "%$search%")
+                            ->orWhere('party', 'like', "%$search%")
+                            ->orWhere('agent', 'like', "%$search%")
+                            ->orWhere('gst_no', 'like', "%$search%");
+                    });
+                })
+                ->when($request->party, function($query) use ($request) {
+                    $query->where('party', $request->party);
+                })
+                ->when($request->agent, function($query) use ($request) {
+                    $query->where('agent', $request->agent);
+                })
+                ->when($request->from_date, function($query) use ($request) {
+                    $query->whereDate('date', '>=', $request->from_date);
+                })
+                ->when($request->to_date, function($query) use ($request) {
+                    $query->whereDate('date', '<=', $request->to_date);
+                })
+                ->orderBy($sortBy, $sortDir)
+                ->paginate(10)
+                ->withQueryString();
         foreach($challan as $c){
             $c->gst_no = Party::where('name', $c->party)->value('gst_no');
         }
@@ -229,18 +295,20 @@ class ChallanController extends Controller
 
     }
 
-    public function download_pdf($id){
+public function download_pdf($id){
         $challan = Challan::with('items')->findorFail($id);
-        $pdf = Pdf::loadView('pdf_view',compact('challan'));
+        $themePalette = \App\Support\ThemePalette::for(request('theme'), request()->all());
+        $pdf = Pdf::loadView('pdf_view',compact('challan', 'themePalette'));
         return $pdf->download('challan.pdf');
     }
 
 
-    public function printView($id)
+public function printView($id)
 {
         $challan = Challan::with('items')->findOrFail($id);
+        $themePalette = \App\Support\ThemePalette::for(request('theme'), request()->all());
 
-        return view('pdf_view', compact('challan'));
+        return view('pdf_view', compact('challan', 'themePalette'));
 }
 
 public function destroy($id){
@@ -264,7 +332,104 @@ public function destroy($id){
 
         return redirect()->back()
         ->with('success', 'Challan Deleted Successfully');
+}
+
+public function deleteSelected(Request $request)
+{
+    $ids = $request->ids;
+
+    if($ids){
+        foreach($ids as $id){
+
+            $challan = Challan::find($id);
+
+            if($challan){
+                // 🔥 IMPORTANT (used_meter wapas karo)
+                foreach($challan->items as $item){
+                    $product = Product::where('batch_no', $item->batch_no)->first();
+
+                    if($product){
+                        $product->used_meter -= $item->meter;
+                        if($product->used_meter < 0){
+                            $product->used_meter = 0;
+                        }
+                        $product->save();
+                    }
+                }
+
+                $challan->items()->delete();
+                $challan->delete();
+            }
+
+        }
     }
+
+    return response()->json(['success'=>true]);
+}
+
+public function printSelected(Request $request)
+{
+    $ids = explode(',', $request->ids);
+
+    $challans = Challan::with(['items', 'party', 'agent'])
+        ->whereIn('id', $ids)
+        ->get();
+    $themePalette = \App\Support\ThemePalette::for($request->theme, $request->all());
+
+    return view('challan.print-multiple', compact('challans', 'themePalette'));
+}
+
+public function fetchByBale($bale_no)
+{
+    $products = Product::where('bale_no', $bale_no)->get();
+
+    if($products->isEmpty()){
+        return response()->json([
+            'status' => false,
+            'message' => 'No products found for this Bale No'
+        ]);
+    }
+
+    $result = [];
+
+    foreach($products as $product){
+
+        $remaining = $product->meter - $product->used_meter;
+
+        if($remaining <= 0) continue;
+
+        $result[] = [
+            'batch_no'   => $product->batch_no,
+            'quality_no' => $product->quality_no,
+            'gross_qty'  => $product->gross_qty,
+            'w_flg_q'    => $product->w_flg_q,
+            'r_flg_q'    => $product->r_flg_q,
+            'meter'      => $remaining,
+            'rate'       => $product->rate,
+            'mat_desc'   => $product->mat_desc,
+            'bale_no'    => $product->bale_no,
+            'mrp'        => $product->mrp,
+        ];
+    }
+
+    return response()->json([
+        'status' => true,
+        'data' => $result
+    ]);
+}
+
+public function exportReport(Request $request)
+{
+    $from = $request->from_date;
+    $to = $request->to_date;
+
+    return Excel::download(new ChallanMontlyReports($from, $to, $request->theme, $request->all()), 'challan_Monthly_report.xlsx');
+}
+
+
+
+
+
 
 
 

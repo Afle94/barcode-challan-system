@@ -10,6 +10,7 @@ class Challan extends Model
         'challan_no',
         'date',
         'party',
+        'gst_no',
         'agent'
     ];
 
@@ -20,6 +21,22 @@ class Challan extends Model
 
     public function items()
     {
-        return $this->hasMany(ChallanItem::class);
+        return $this->hasMany(ChallanItem::class,'challan_id');
     }
+
+    public function products()
+   {
+    return $this->hasMany(\App\Models\Product::class, 'challan_id');
+   }
+
+   public function party()
+  {
+    return $this->belongsTo(Party::class, 'party_id');
+  }
+
+  public function agent()
+ {
+    return $this->belongsTo(Agent::class, 'agent_id');
+ }
+
 }

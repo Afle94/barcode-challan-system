@@ -75,6 +75,10 @@
     </style>
 </head>
 <body>
+    @section('page-title', 'Challanstore Edit.Blade')
+    @section('page-subtitle', 'Barcode Scanner')
+    @include('partials.app-menu')
+
 
 <div class="overlay">
 

@@ -10,6 +10,8 @@ class Product extends Model
     'batch_no',
     'quality_no',
     'mrp',
+    'invoice_no',
+    'invoice_date',
     'buyer_no',
     'gross_qty',
     'w_flg_q',
@@ -27,4 +29,9 @@ class Product extends Model
     {
         return $this->meter - $this->used_meter;
     }
+
+    public function challan()
+   {
+    return $this->belongsTo(Challan::class, 'challan_id');
+   }
 }

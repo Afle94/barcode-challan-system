@@ -115,3 +115,19 @@ Route::get('/get-party-gst/{name}', function($name){
     ]);
 });
 
+Route::post('/products/delete-selected', [ProductController::class, 'deleteSelected'])
+->name('products.deleteSelected');
+Route::post('/challans/delete-selected', [ChallanController::class, 'deleteSelected'])
+    ->name('challans.deleteSelected');
+
+Route::post('/party-delete-selected', [PartyController::class, 'deleteSelected'])
+->name('parties.deleteSelected');
+Route::post('/agent-delete-selected', [AgentController::class, 'deleteSelected'])
+->name('agents.deleteSelected');
+
+Route::get('/print-selected-challans', [ChallanController::class, 'printSelected'])
+->name('challan.printSelected');
+Route::get('/products-export', [ProductController::class, 'export'])->name('products.export');
+Route::get('/fetch-bale/{bale_no}', [ChallanController::class, 'fetchByBale']);
+Route::post('/challan-Monthly-report', [ChallanController::class, 'exportReport']);
+

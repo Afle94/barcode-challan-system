@@ -16,6 +16,12 @@ public function create()
 
 public function store(Request $request)
 {
+    $request->validate([
+        'name' => 'required|unique:agents,name',
+    ], [
+        'name.unique' => 'This agent name already exists.',
+    ]);
+
     Agent::create([
         'name'=>$request->name,
         'city'=>$request->city
@@ -29,10 +35,13 @@ public function list(Request $request)
 {
 
     $search = $request->search;
+    $sortBy = in_array($request->sort_by, ['id', 'name', 'city'], true) ? $request->sort_by : 'id';
+    $sortDir = $request->sort_dir === 'asc' ? 'asc' : 'desc';
+
     $agents = Agent::when($search,function($query) use ($search){
         $query->where('name','like',"%$search%")
       ->orWhere('city','like',"%$search%");
-      })->paginate(10);
+      })->orderBy($sortBy, $sortDir)->paginate(10)->withQueryString();
     
     return view('Agentlist',compact('agents'));
 }
@@ -48,6 +57,11 @@ public function edit($id)
 
 public function update(Request $request,$id)
 {
+    $request->validate([
+        'name' => 'required|unique:agents,name,' . $id . ',id',
+    ], [
+        'name.unique' => 'This agent name already exists.',
+    ]);
 
     $agent = Agent::findOrFail($id);
 
@@ -90,6 +104,13 @@ public function import(Request $request)
 public function uploadPage()
 {
     return view('agent_upload');
+}
+
+public function deleteSelected(Request $request)
+{
+    Agent::whereIn('id', $request->ids)->delete();
+
+    return response()->json(['success' => true]);
 }
 
 }
